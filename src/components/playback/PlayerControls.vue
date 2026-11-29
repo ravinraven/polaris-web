@@ -2,12 +2,12 @@
     <div class="flex gap-4 items-center justify-center lg:justify-end">
         <div v-if="error" class="flex items-center">
             <!-- TODO error text as tooltip -->
-            <span class="material-icons-round text-red-500 dark:text-red-700">error_outline</span>
+            <span v-tooltip="'Playback error'" class="material-icons-round text-red-500 dark:text-red-700">error_outline</span>
         </div>
         <Spinner v-else-if="debouncedBuffering" class="text-ls-700 dark:text-ls-500" />
         <div class="flex gap-2 items-center">
 
-            <span @click="skipPrevious" class="material-icons-round size-9 mb-0.5
+            <span @click="skipPrevious" v-tooltip="'Previous track'" class="material-icons-round size-9 mb-0.5
                 text-3xl text-center
                 rounded-lg border border-ls-0 dark:border-ds-900
                 active:py-px" :class="playback.hasPrevious()
@@ -16,7 +16,7 @@
                 skip_previous
             </span>
 
-            <div @click="togglePlayback" class="material-icons-round py-1 size-12 
+            <div @click="togglePlayback" v-tooltip="paused ? 'Play' : 'Pause'" class="material-icons-round py-1 size-12 
                 text-4xl text-center text-accent-0 rounded-full 
                 ring-accent-500 dark:ring-accent-600 ring-offset-4 ring-offset-ls-0 dark:ring-offset-ds-900
                 active:pt-[5px]"
@@ -26,7 +26,7 @@
                 {{ paused ? 'play_arrow' : 'pause' }}
             </div>
 
-            <span @click="skipNext" class="material-icons-round size-9 mb-0.5
+            <span @click="skipNext" v-tooltip="'Next track'" class="material-icons-round size-9 mb-0.5
                 text-3xl text-center
                 rounded-lg border border-ls-0 dark:border-ds-900
                 active:pt-px" :class="playback.hasNext()
@@ -38,7 +38,7 @@
         </div>
 
         <div class="flex items-center gap-0.5">
-            <span @click="toggleMute" class="cursor-pointer material-icons-round"
+            <span @click="toggleMute" v-tooltip="isQuiet ? 'Unmute' : 'Mute'" class="cursor-pointer material-icons-round"
                 :class="isQuiet ? '-translate-x-0.5 text-ls-500 dark:text-ls-500' : 'text-ls-900 dark:text-ds-200'">
                 {{ isQuiet ? 'volume_mute' : 'volume_down' }}
             </span>

@@ -7,7 +7,7 @@
                     autofocus clearable />
                 <!-- TODO tooltips -->
                 <Switch v-model="displayMode"
-                    :items="[{ icon: 'view_list', value: 'fixed' }, { icon: 'text_fields', value: 'proportional' }]" />
+                    :items="[{ icon: 'view_list', label: 'Same-size names', value: 'fixed' }, { icon: 'text_fields', label: 'Names sized by importance', value: 'proportional' }]" />
             </div>
             <ArtistList ref="list" v-if="filteredArtists.length" :artists="filteredArtists" :list-mode="displayMode"
                 class="-mx-4 px-4" />

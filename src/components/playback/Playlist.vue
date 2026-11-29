@@ -39,7 +39,7 @@
 			</div>
 			<!-- TODO tooltips -->
 			<Switch v-model="preferences.playlistDisplayMode"
-				:items="[{ icon: 'compress', value: 'compact' }, { icon: 'view_list', value: 'tall' }]" />
+				:items="[{ icon: 'compress', label: 'Compact rows', value: 'compact' }, { icon: 'view_list', label: 'Tall rows', value: 'tall' }]" />
 		</div>
 
 		<div data-pw="playlist-songs" class="grow relative min-h-0">

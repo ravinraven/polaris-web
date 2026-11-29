@@ -13,8 +13,8 @@
             <div ref="viewport" class="relative grow -m-4 p-4 mb-0 overflow-y-auto flex flex-col gap-8">
 
                 <Switch class="absolute mt-0.5 top-4 right-4" v-model="preferences.artistDisplayMode" :items="[
-                    { icon: 'apps', value: 'grid' },
-                    { icon: 'timeline', value: 'timeline' }
+                    { icon: 'apps', label: 'Grid', value: 'grid' },
+                    { icon: 'timeline', label: 'Timeline', value: 'timeline' }
                 ]" />
 
                 <div v-if="preferences.artistDisplayMode != 'timeline' && mainWorks?.length">

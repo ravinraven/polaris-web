@@ -13,7 +13,7 @@
 			</ul>
 
 			<div class="-mx-4 mt-auto">
-				<a @click="user.logout" data-pw="logout" class="cursor-pointer flex items-center gap-x-4 px-6 py-3 text-sm font-semibold
+				<a @click="user.logout" data-pw="logout" v-tooltip="wide ? undefined : 'Sign out'" class="cursor-pointer flex items-center gap-x-4 px-6 py-3 text-sm font-semibold
 						text-ls-700 dark:text-ds-400
 						hover:bg-ls-50 dark:hover:bg-ds-900">
 					<span class="material-icons-round text-ls-400">logout</span>
@@ -27,9 +27,13 @@
 
 <script setup lang="ts">
 import { computed, Ref, ref } from "vue";
+import { useMediaQuery } from "@vueuse/core";
 import { useRoute, useRouter } from "vue-router";
 
 import SidebarItem from "@/components/SidebarItem.vue";
+
+// The labels are only shown on wide screens (the 3xl breakpoint)
+const wide = useMediaQuery("(min-width: 120rem)");
 import { useUserStore } from "@/stores/user";
 
 const route = useRoute();
