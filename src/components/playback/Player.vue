@@ -24,6 +24,7 @@ import notify from "@/notify";
 import { usePlaybackStore } from "@/stores/playback";
 import { useTimeoutPoll } from "@vueuse/core";
 import { formatSong } from "@/format";
+import { useShortcuts } from "@/shortcuts";
 
 const playback = usePlaybackStore();
 
@@ -131,6 +132,57 @@ async function skipNext() {
 		playFromStart();
 	}
 }
+
+const SEEK_SMALL_SECONDS = 5;
+const SEEK_LARGE_SECONDS = 10;
+const VOLUME_STEP = 0.05;
+
+let volumeBeforeMute = 1;
+watch(volume, (v) => {
+	if (v > 0) {
+		volumeBeforeMute = v;
+	}
+}, { immediate: true });
+
+function seekBy(seconds: number) {
+	if (!htmlAudio.value) {
+		return;
+	}
+	const length = htmlAudio.value.duration;
+	const target = htmlAudio.value.currentTime + seconds;
+	seekTo(Math.max(0, isFinite(length) ? Math.min(target, length) : target));
+}
+
+function changeVolume(delta: number) {
+	volume.value = Math.max(0, Math.min(1, Math.round((volume.value + delta) * 100) / 100));
+}
+
+function toggleMute() {
+	volume.value = volume.value > 0 ? 0 : volumeBeforeMute;
+}
+
+function togglePlayback() {
+	if (paused.value) {
+		play();
+	} else {
+		pause();
+	}
+}
+
+useShortcuts(() => [
+	{ keys: ["Space"], display: ["Space"], group: "Playback", description: "Play or pause", action: togglePlayback },
+	{ keys: ["n"], display: ["N"], group: "Playback", description: "Next song", action: skipNext },
+	{ keys: ["p"], display: ["P"], group: "Playback", description: "Previous song", action: skipPrevious },
+	{ keys: ["ArrowLeft"], display: ["←"], group: "Playback", description: `Back ${SEEK_SMALL_SECONDS} seconds`, whenNothingFocused: true, action: () => seekBy(-SEEK_SMALL_SECONDS) },
+	{ keys: ["ArrowRight"], display: ["→"], group: "Playback", description: `Forward ${SEEK_SMALL_SECONDS} seconds`, whenNothingFocused: true, action: () => seekBy(SEEK_SMALL_SECONDS) },
+	{ keys: ["j"], display: ["J"], group: "Playback", description: `Back ${SEEK_LARGE_SECONDS} seconds`, action: () => seekBy(-SEEK_LARGE_SECONDS) },
+	{ keys: ["l"], display: ["L"], group: "Playback", description: `Forward ${SEEK_LARGE_SECONDS} seconds`, action: () => seekBy(SEEK_LARGE_SECONDS) },
+	{ keys: ["ArrowUp"], display: ["↑", "+"], group: "Playback", description: "Volume up", whenNothingFocused: true, action: () => changeVolume(VOLUME_STEP) },
+	{ keys: ["ArrowDown"], display: ["↓", "-"], group: "Playback", description: "Volume down", whenNothingFocused: true, action: () => changeVolume(-VOLUME_STEP) },
+	{ keys: ["+", "="], display: ["+"], group: "Playback", description: "Volume up", listed: false, action: () => changeVolume(VOLUME_STEP) },
+	{ keys: ["-"], display: ["-"], group: "Playback", description: "Volume down", listed: false, action: () => changeVolume(-VOLUME_STEP) },
+	{ keys: ["m"], display: ["M"], group: "Playback", description: "Mute or unmute", action: toggleMute },
+]);
 
 function seekTo(seconds: number) {
 	if (!htmlAudio.value) {
