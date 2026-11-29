@@ -1,8 +1,13 @@
 <template>
 	<div data-pw="player"
 		class="relative flex flex-col gap-y-8 justify-center items-stretch min-h-0 lg:flex-row lg:items-center p-4 lg:px-8 bg-ls-0 dark:bg-ds-900 whitespace-nowrap">
-		<audio ref="htmlAudio" v-if="audioURL" v-bind:src="audioURL" @timeupdate="onTimeUpdate" @error="onPlaybackError"
-			@ended="onEnded" @pause="onPaused" @playing="onPlaying" @waiting="onWaiting" />
+		<!-- Two players take turns: while one plays, the other loads the next song (see "Gapless playback") -->
+		<audio ref="audioA" preload="auto" @timeupdate="onTimeUpdate($event, 0)" @error="onPlaybackError($event, 0)"
+			@ended="onEnded($event, 0)" @pause="onPaused($event, 0)" @playing="onPlaying($event, 0)"
+			@waiting="onWaiting($event, 0)" />
+		<audio ref="audioB" preload="auto" @timeupdate="onTimeUpdate($event, 1)" @error="onPlaybackError($event, 1)"
+			@ended="onEnded($event, 1)" @pause="onPaused($event, 1)" @playing="onPlaying($event, 1)"
+			@waiting="onWaiting($event, 1)" />
 		<PlayerAlbum :mini-player="isMiniPlayer" class="lg:basis-80 min-w-0 min-h-0 lg:grow shrink" />
 		<PlayerSong :mini-player="isMiniPlayer" :seconds-played="secondsPlayed" :duration="duration"
 			:progress="trackProgress" @seek="seekTo" class="lg:grow-8 lg:basis-80 min-w-32 lg:mx-8 xl:mx-16" />
@@ -22,10 +27,12 @@ import PlayerControls from "@/components/playback/PlayerControls.vue";
 import PlayerSong from "@/components/playback/PlayerSong.vue";
 import notify from "@/notify";
 import { usePlaybackStore } from "@/stores/playback";
+import { usePreferencesStore } from "@/stores/preferences";
 import { useTimeoutPoll } from "@vueuse/core";
 import { formatSong } from "@/format";
 
 const playback = usePlaybackStore();
+const preferences = usePreferencesStore();
 
 const isMiniPlayer = useMediaQuery("(width < 64rem)");
 
@@ -34,9 +41,36 @@ const duration = ref(1);
 const paused = ref(true);
 const buffering = ref(false);
 const error: Ref<string | null> = ref(null);
-const htmlAudio = useTemplateRef("htmlAudio");
+const audioA = useTemplateRef("audioA");
+const audioB = useTemplateRef("audioB");
+type Slot = 0 | 1;
+const activeSlot = ref<Slot>(0);
+const htmlAudio = computed(() => (activeSlot.value == 0 ? audioA.value : audioB.value) ?? undefined);
+
+function audioIn(slot: Slot) {
+	return slot == 0 ? audioA.value : audioB.value;
+}
+
+// What each player has been given to load
+const sources: (string | null)[] = [null, null];
+
+function setSource(slot: Slot, url: string | null) {
+	const element = audioIn(slot);
+	if (!element || sources[slot] === url) {
+		return;
+	}
+	sources[slot] = url;
+	if (url) {
+		element.src = url;
+	} else {
+		element.pause();
+		element.removeAttribute("src");
+		element.load();
+	}
+}
 
 const audioURL = computed(() => playback.currentTrack ? makeAudioURL(playback.currentTrack.path) : null);
+const gapless = computed(() => preferences.gaplessPlayback);
 const artworkURL = computed(() => playback.currentSong?.artwork ? makeThumbnailURL(playback.currentSong.artwork, "small") : null);
 
 const volume = computed({
@@ -48,6 +82,8 @@ useTimeoutPoll(() => {
 	if (htmlAudio.value) {
 		secondsPlayed.value = htmlAudio.value.currentTime;
 		duration.value = htmlAudio.value.duration || 1;
+		preloadWhenDue();
+		handOverWhenDue();
 	}
 }, 1000 / 60, { immediate: true });
 
@@ -61,15 +97,154 @@ const trackProgress = computed(() => {
 	return Math.max(0, Math.min(secondsPlayed.value / duration.value, 1));
 });
 
-watch(audioURL, playFromStart);
+watch(() => playback.currentTrack, (track) => onTrackChanged(track, false));
 
-watch([volume, htmlAudio], () => {
-	if (htmlAudio.value) {
-		htmlAudio.value.volume = Math.pow(volume.value, 3);
+watch([volume, audioA, audioB], () => {
+	for (const element of [audioA.value, audioB.value]) {
+		if (element) {
+			element.volume = Math.pow(volume.value, 3);
+		}
 	}
 });
 
+// Gapless playback
+//
+// While a song plays, the other player loads the next one. Shortly before the song ends, the
+// other player starts, so the next song begins without waiting for the network or for the
+// player to start up. Every case this does not cover (jumping to another song, the next song
+// not being ready, a browser that refuses to start it) is the ordinary way: load, then play.
+
+// How long before the end of a song the next one starts
+const HANDOVER_LEAD_SECONDS = 0.06;
+// A song is loaded ahead once it has played this long (so skipping through songs fetches nothing)...
+const PRELOAD_AFTER_SECONDS = 3;
+// ...or sooner when it is about to end
+const PRELOAD_WITHIN_SECONDS = 20;
+// What the next song needs before it can start without a pause (HAVE_FUTURE_DATA)
+const READY_STATE = 3;
+
+let preloadedFor: number | null = null;
+let handoverPending = false;
+let handoverTried: string | null = null;
+let handedOverKey: number | null = null;
+
+function inactiveSlot(): Slot {
+	return activeSlot.value == 0 ? 1 : 0;
+}
+
+function preloadNext() {
+	const slot = inactiveSlot();
+	const next = gapless.value && playback.currentTrack ? playback.peekNext() : null;
+	setSource(slot, next ? makeAudioURL(next.path) : null);
+	preloadedFor = playback.currentTrack?.key ?? null;
+}
+
+function preloadWhenDue() {
+	const current = playback.currentTrack;
+	if (!gapless.value || !current || preloadedFor == current.key || !htmlAudio.value) {
+		return;
+	}
+	const remaining = htmlAudio.value.duration - htmlAudio.value.currentTime;
+	if (htmlAudio.value.currentTime >= PRELOAD_AFTER_SECONDS || remaining <= PRELOAD_WITHIN_SECONDS) {
+		preloadNext();
+	}
+}
+
+// What comes next changed (the playlist, the order) or the preference was turned on or off
+watch([() => playback.playlist, () => playback.playbackOrder, gapless], () => {
+	if (!gapless.value) {
+		setSource(inactiveSlot(), null);
+		preloadedFor = null;
+	} else if (preloadedFor !== null) {
+		preloadNext();
+	}
+});
+
+/** Starts the song loaded in the other player, if it is ready. Whether it worked is returned */
+async function switchToOtherPlayer(): Promise<boolean> {
+	const incoming = audioIn(inactiveSlot());
+	const outgoing = htmlAudio.value;
+	if (!incoming || !outgoing || incoming.readyState < READY_STATE) {
+		return false;
+	}
+	try {
+		incoming.currentTime = 0;
+		await incoming.play();
+	} catch (e) {
+		// Browsers may refuse to start a player that the user has not interacted with
+		return false;
+	}
+	const finished = activeSlot.value;
+	activeSlot.value = inactiveSlot();
+	outgoing.pause();
+	setSource(finished, null);
+	paused.value = false;
+	buffering.value = false;
+	error.value = null;
+	return true;
+}
+
+function handOverWhenDue() {
+	const element = htmlAudio.value;
+	if (!gapless.value || handoverPending || paused.value || !element || !isFinite(element.duration)) {
+		return;
+	}
+	if (element.duration - element.currentTime > HANDOVER_LEAD_SECONDS) {
+		return;
+	}
+	const current = playback.currentTrack;
+	const next = playback.peekNext();
+	if (!current || !next) {
+		return;
+	}
+	// Once for each pair of songs: no retrying a refusal sixty times a second
+	const attempt = `${current.key}>${next.key}`;
+	if (handoverTried === attempt || sources[inactiveSlot()] !== makeAudioURL(next.path)) {
+		return;
+	}
+	handoverTried = attempt;
+	handoverPending = true;
+	switchToOtherPlayer().then(async (worked) => {
+		if (worked) {
+			handedOverKey = next.key;
+			playback.next();
+			// The change of song is seen by the watcher before this resumes
+			await nextTick();
+			handedOverKey = null;
+		} else if (element.ended) {
+			skipNext();
+		}
+		handoverPending = false;
+	});
+}
+
+async function onTrackChanged(track: { key: number, path: string } | null, initial: boolean) {
+	preloadedFor = null;
+	if (!track) {
+		setSource(0, null);
+		setSource(1, null);
+		return;
+	}
+	if (handedOverKey === track.key) {
+		// Already playing, started by the handover
+		return;
+	}
+	const url = makeAudioURL(track.path);
+	// Moving on by hand (next, or double click) is quicker when the song is already loaded
+	if (!initial && gapless.value && sources[inactiveSlot()] === url && await switchToOtherPlayer()) {
+		return;
+	}
+	setSource(activeSlot.value, url);
+	if (!initial) {
+		playFromStart();
+	}
+}
+
+
 onMounted(() => {
+	// The song that was playing when the page was last closed, ready but not started
+	onTrackChanged(playback.currentTrack, true);
+
 	if (playback.elapsedSeconds && playback.elapsedSeconds > 0) {
 		seekTo(playback.elapsedSeconds);
 	}
@@ -139,36 +314,52 @@ function seekTo(seconds: number) {
 	htmlAudio.value.currentTime = seconds;
 }
 
-function onEnded(event: Event) {
+function onEnded(event: Event, slot: Slot) {
+	if (slot != activeSlot.value || handoverPending) {
+		return;
+	}
 	paused.value = true;
 	buffering.value = false;
 	skipNext();
 }
 
-function onPaused(event: Event) {
+function onPaused(event: Event, slot: Slot) {
+	if (slot != activeSlot.value) {
+		return;
+	}
 	buffering.value = false;
 	paused.value = true;
 }
 
-function onPlaying(event: Event) {
+function onPlaying(event: Event, slot: Slot) {
+	if (slot != activeSlot.value) {
+		return;
+	}
 	paused.value = false;
 	buffering.value = false;
 }
 
-function onWaiting(event: Event) {
+function onWaiting(event: Event, slot: Slot) {
+	if (slot != activeSlot.value) {
+		return;
+	}
 	paused.value = false;
 	buffering.value = true;
 }
 
-function onTimeUpdate(event: Event) {
-	if (!htmlAudio.value) {
+function onTimeUpdate(event: Event, slot: Slot) {
+	if (slot != activeSlot.value || !htmlAudio.value) {
 		return;
 	}
 	playback.setDuration(htmlAudio.value.duration || 1);
 	playback.setElapsedSeconds(htmlAudio.value.currentTime);
 }
 
-function onPlaybackError(event: Event) {
+function onPlaybackError(event: Event, slot: Slot) {
+	// Taking a player's source away is not an error either
+	if (slot != activeSlot.value || !sources[slot]) {
+		return;
+	}
 	const songInfo = playback.currentSong ? formatSong(playback.currentSong) : "Unknown Song";
 	const errorPrefix = `'${songInfo}' could not be played because `;
 	const mediaError = (event.target as HTMLAudioElement).error;

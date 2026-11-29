@@ -108,8 +108,28 @@ export const usePlaybackStore = defineStore("playback", () => {
 		savePlaybackState();
 	}
 
+	// With a random order the next song is picked when it is asked for, so whoever looks ahead
+	// (to load it early) and the move to it have to agree. The pick is kept until it stops being valid.
+	let plannedNext: { from: number | null, order: PlaybackOrder, track: PlaylistEntry } | null = null;
+
+	/** The song that comes after the current one, without moving to it */
+	function peekNext(): PlaylistEntry | null {
+		if (playbackOrder.value != "random") {
+			plannedNext = null;
+			return advance(1);
+		}
+		const from = currentTrack.value?.key ?? null;
+		if (plannedNext && plannedNext.from == from && plannedNext.order == "random"
+			&& playlist.value.includes(plannedNext.track)) {
+			return plannedNext.track;
+		}
+		const track = advance(1);
+		plannedNext = track ? { from, order: "random", track } : null;
+		return track;
+	}
+
 	function next(): PlaylistEntry | null {
-		const newTrack = advance(1);
+		const newTrack = peekNext();
 		if (newTrack) {
 			currentTrack.value = newTrack;
 			elapsedSeconds.value = 0;
@@ -262,6 +282,7 @@ export const usePlaybackStore = defineStore("playback", () => {
 		hasPrevious,
 		hasNext,
 		next,
+		peekNext,
 		play,
 		previous,
 		queueTracks,
