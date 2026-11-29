@@ -13,6 +13,12 @@
 			</ul>
 
 			<div class="-mx-4 mt-auto">
+				<a @click="openShortcutsHelp" data-pw="shortcuts" v-tooltip="wide ? undefined : 'Keyboard shortcuts'" class="cursor-pointer flex items-center gap-x-4 px-6 py-3 text-sm font-semibold
+						text-ls-700 dark:text-ds-400
+						hover:bg-ls-50 dark:hover:bg-ds-900">
+					<span class="material-icons-round text-ls-400">keyboard</span>
+					<span class="hidden 3xl:inline">Shortcuts</span>
+				</a>
 				<a @click="user.logout" data-pw="logout" v-tooltip="wide ? undefined : 'Sign out'" class="cursor-pointer flex items-center gap-x-4 px-6 py-3 text-sm font-semibold
 						text-ls-700 dark:text-ds-400
 						hover:bg-ls-50 dark:hover:bg-ds-900">
@@ -31,6 +37,7 @@ import { useMediaQuery } from "@vueuse/core";
 import { useRoute, useRouter } from "vue-router";
 
 import SidebarItem from "@/components/SidebarItem.vue";
+import { openShortcutsHelp, suppressAutofocusBriefly, useShortcuts } from "@/shortcuts";
 
 // The labels are only shown on wide screens (the 3xl breakpoint)
 const wide = useMediaQuery("(min-width: 120rem)");
@@ -64,5 +71,21 @@ const navigation: Ref<Item[]> = ref([
 	{ label: "Playlists", icon: "playlist_play", pattern: new RegExp("^/playlist"), testID: "playlists", action: navigateTo("/playlists") },
 	{ label: "Search", icon: "search", pattern: new RegExp("^/search"), testID: "search", action: navigateTo("/search") },
 	{ label: "Settings", icon: "settings", pattern: new RegExp("^/settings"), testID: "settings", action: navigateTo("/settings/preferences") },
+]);
+
+// 1 to 7 open the pages in the order of the sidebar
+useShortcuts(() => [
+	{ keys: [], display: [`1 – ${navigation.value.length}`], group: "Navigation", description: "Go to a page, in the order of the sidebar", action: () => { } },
+	...navigation.value.map((item, index) => ({
+		keys: [String(index + 1)],
+		display: [String(index + 1)],
+		group: "Navigation" as const,
+		description: `Go to ${item.label}`,
+		listed: false,
+		action: () => {
+			suppressAutofocusBriefly();
+			item.action();
+		},
+	})),
 ]);
 </script>

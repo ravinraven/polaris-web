@@ -29,11 +29,13 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue';
 
+import { shouldAutofocus } from '@/shortcuts';
+
 const input = useTemplateRef("input");
 
 const vFocus = {
     mounted: (el: HTMLElement, binding: { value: any }) => {
-        if (binding.value) {
+        if (binding.value && shouldAutofocus(el.id)) {
             el.focus();
         }
     }
