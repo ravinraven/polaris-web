@@ -1,7 +1,7 @@
 import { defineStore, acceptHMRUpdate } from "pinia";
 import { markRaw, Ref, ref } from "vue";
 
-import { Playlist, PlaylistHeader } from "@/api/dto";
+import { ImportedPlaylist, Playlist, PlaylistHeader } from "@/api/dto";
 import { deletePlaylist as doDeletePlaylist, getPlaylist, listPlaylists, importPlaylists as doImportPlaylists, putPlaylist } from "@/api/endpoints";
 import { usePlaybackStore } from "./playback";
 
@@ -37,9 +37,10 @@ export const usePlaylistsStore = defineStore("playlists", () => {
 		await fetchList();
 	}
 
-	async function importPlaylists(files: { filename: string, content: Blob }[]) {
-		await doImportPlaylists(files);
+	async function importPlaylists(files: { filename: string, content: Blob }[]): Promise<ImportedPlaylist[]> {
+		const report = await doImportPlaylists(files);
 		await fetchList();
+		return report;
 	}
 
 	return {
