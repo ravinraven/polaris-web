@@ -10,6 +10,7 @@ import {
 	BrowserEntry,
 	CreatedApiKey,
 	Genre,
+	ImportedPlaylist,
 	GenreHeader,
 	IndexStatus,
 	InitialSetup,
@@ -415,15 +416,17 @@ export async function exportPlaylists(): Promise<{ filename: string, payload: Bl
 	return { filename, payload: await response.blob() };
 }
 
-export async function importPlaylists(files: { filename: string, content: Blob }[]): Promise<void> {
+export async function importPlaylists(files: { filename: string, content: Blob }[]): Promise<ImportedPlaylist[]> {
 	const formData = new FormData();
 	for (let { filename, content } of files) {
 		formData.append(filename, content);
 	}
-	await request("/playlists/import", {
+	const response = await request("/playlists/import", {
 		method: "PUT",
 		body: formData,
 	});
+	// Servers before API 8.3 answer with nothing
+	return response.json().catch(() => []);
 }
 
 // Media 

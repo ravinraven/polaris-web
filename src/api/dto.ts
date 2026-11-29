@@ -151,6 +151,16 @@ export type SavePlaylistInput = {
 	tracks: string[];
 };
 
+export interface ImportedPlaylist {
+	name: string;
+	/** How many songs the playlist has now */
+	imported: number;
+	/** Entries that match no song in the library (the first hundred), as written in the file */
+	skipped: string[];
+	/** How many entries match no song, including those not listed */
+	num_skipped: number;
+}
+
 export interface PlaylistHeader {
 	name: string;
 	num_songs_by_genre: { [key: string]: number };

@@ -1,6 +1,24 @@
 <template>
 	<div class="flex flex-col">
 		<PageHeader title="Playlists" :actions="pageActions" />
+		<div v-if="importSummary" data-pw="import-report" class="mb-6 rounded-md p-4 text-sm"
+			:class="importSummary.skipped ? 'bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200' : 'bg-ls-100 text-ls-800 dark:bg-ds-800 dark:text-ds-200'">
+			<div class="flex items-start gap-3">
+				<span class="material-icons-round" v-text="importSummary.skipped ? 'warning_amber' : 'check_circle'" />
+				<div class="grow min-w-0">
+					<p class="font-semibold" v-text="importSummary.headline" />
+					<p v-if="importSummary.skipped" class="mt-1"
+						v-text="`${importSummary.skipped} ${importSummary.skipped == 1 ? 'song was' : 'songs were'} not found in your library and left out.`" />
+					<details v-if="importSummary.examples.length" class="mt-2">
+						<summary class="cursor-pointer">Which songs?</summary>
+						<ul class="mt-1 ml-4 list-disc break-all">
+							<li v-for="example of importSummary.examples" v-text="example" />
+						</ul>
+					</details>
+				</div>
+				<Button icon="close" severity="tertiary" size="sm" @click="importReport = undefined" />
+			</div>
+		</div>
 		<div v-if="playlists.listing.length" class="grow min-h-0 flex flex-col">
 			<InputText class="mb-8" v-model="filter" id="filter" placeholder="Filter" icon="filter_alt" autofocus
 				clearable />
@@ -56,7 +74,7 @@
 import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useRouter } from "vue-router";
 
-import { PlaylistHeader } from "@/api/dto";
+import { ImportedPlaylist, PlaylistHeader } from "@/api/dto";
 import { exportPlaylists as doExportPlaylists, getPlaylist } from "@/api/endpoints";
 import Badge from "@/components/basic/Badge.vue";
 import BlankStateFiller from "@/components/basic/BlankStateFiller.vue";
@@ -75,6 +93,31 @@ import { usePlaylistsStore } from "@/stores/playlists";
 const router = useRouter();
 const playback = usePlaybackStore();
 const playlists = usePlaylistsStore();
+
+const importReport = ref<ImportedPlaylist[] | undefined>(undefined);
+const MAX_EXAMPLES = 10;
+
+// What the last import did, in words
+const importSummary = computed(() => {
+	const report = importReport.value;
+	if (!report) {
+		return undefined;
+	}
+	const skipped = report.reduce((total, p) => total + p.num_skipped, 0);
+	const saved = report.filter(p => p.imported > 0 || p.num_skipped == 0);
+	const songs = saved.reduce((total, p) => total + p.imported, 0);
+	const plural = (n: number, one: string, many: string) => `${n} ${n == 1 ? one : many}`;
+
+	let headline = `Imported ${plural(saved.length, "playlist", "playlists")} with ${plural(songs, "song", "songs")}.`;
+	if (!saved.length) {
+		headline = "Nothing was imported.";
+	} else if (saved.length < report.length) {
+		const empty = report.length - saved.length;
+		headline += ` ${plural(empty, "playlist was", "playlists were")} left out because none of ${empty == 1 ? "its" : "their"} songs are in your library.`;
+	}
+	const examples = report.flatMap(p => p.skipped).slice(0, MAX_EXAMPLES);
+	return { headline, skipped, examples };
+});
 
 const isLoading = ref(false);
 const error = ref(false);
@@ -166,7 +209,7 @@ function importPlaylists() {
 			});
 		}
 		try {
-			await playlists.importPlaylists(files);
+			importReport.value = await playlists.importPlaylists(files);
 		} catch (e: any) {
 			if (e instanceof Response) {
 				const text = await e.text();
