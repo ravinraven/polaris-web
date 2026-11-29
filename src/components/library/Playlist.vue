@@ -12,7 +12,7 @@
                 <Badge v-for="genre of genres" :label="genre" :auto-color="true" @click="onGenreClicked(genre)" />
             </div>
             <Switch v-model="preferences.savedPlaylistDisplayMode"
-                :items="[{ icon: 'compress', value: 'compact' }, { icon: 'view_list', value: 'tall' }]" />
+                :items="[{ icon: 'compress', label: 'Compact rows', value: 'compact' }, { icon: 'view_list', label: 'Tall rows', value: 'tall' }]" />
         </div>
 
         <div v-show="songs?.length" data-pw="saved-playlist-songs" class="flex flex-col min-h-0">

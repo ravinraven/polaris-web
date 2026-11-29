@@ -15,7 +15,7 @@
                 text-ls-900 dark:text-ds-0
                 placeholder:text-ls-400 dark:placeholder:text-ls-400 
                 ring-ls-300 dark:ring-white/10 focus:ring-accent-600 dark:focus:ring-accent-600" />
-            <div v-if="clearable && model" @click="clear"
+            <div v-if="clearable && model" @click="clear" v-tooltip="'Clear'"
                 class="absolute cursor-pointer inset-y-0 right-2 flex items-center text-ls-400 hover:text-ls-700 dark:text-ds-400 dark:hover:text-ds-200">
                 <span class="material-icons-round" v-text="'close'" />
             </div>

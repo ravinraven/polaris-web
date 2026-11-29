@@ -1,5 +1,5 @@
 <template>
-    <button type="button" :class="buttonClass" :disabled="disabled"
+    <button type="button" :class="buttonClass" :disabled="disabled" v-tooltip="tooltipText"
         class="inline-flex items-center justify-center gap-x-1.5 rounded-md text-sm font-semibold whitespace-nowrap">
         <span v-if="icon" class="material-icons-round" :class="iconClass">
             {{ icon }}
@@ -11,9 +11,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
+import { iconName } from '@/icon-names';
+
 const { severity = "primary", size = "base", ...props } = defineProps<{
     label?: string,
     icon?: string,
+    /** What an icon-only button does; the usual name of its icon is used when this is left out */
+    tooltip?: string,
     disabled?: boolean,
     severity?: "primary" | "secondary" | "tertiary" | "danger",
     size?: "sm" | "base" | "lg" | "xl",
@@ -58,6 +62,8 @@ let sizes = {
     lg: "px-3 py-2",
     xl: "px-3.5 py-2.5",
 };
+
+const tooltipText = computed(() => props.tooltip ?? (props.label?.length ? undefined : iconName(props.icon)));
 
 const buttonClass = computed(() => {
     const palette = props.disabled ? palettes.disabled : palettes[severity];
