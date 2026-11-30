@@ -7,7 +7,7 @@
             <div v-if="icon" class="pointer-events-none absolute inset-y-0 left-3 flex items-center">
                 <span class="material-icons-round text-ls-400" v-text="icon" />
             </div>
-            <input ref="input" v-focus="autofocus" v-model="model" :id="id" :type="password ? 'password' : 'text'"
+            <input ref="input" v-focus="autofocus" v-model="model" :id="id" :type="password && !revealed ? 'password' : 'text'"
                 :placeholder="placeholder" :autocomplete="autocomplete" :autofocus="autofocus" :required="required"
                 :class="inputClass" class="w-full rounded-md border-0 py-2 pr-8 shadow-xs text-sm leading-6
                 ring-1 ring-inset focus:ring-2 focus:ring-inset 
@@ -19,7 +19,13 @@
                 class="absolute cursor-pointer inset-y-0 right-2 flex items-center text-ls-400 hover:text-ls-700 dark:text-ds-400 dark:hover:text-ds-200">
                 <span class="material-icons-round" v-text="'close'" />
             </div>
-            <div v-if="error" class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+            <button v-if="password" type="button" @click="revealed = !revealed" :aria-pressed="revealed"
+                v-tooltip="revealed ? 'Hide text' : 'Show text'" data-pw="reveal-toggle"
+                class="absolute cursor-pointer inset-y-0 right-2 flex items-center text-ls-400 hover:text-ls-700 dark:text-ds-400 dark:hover:text-ds-200">
+                <span class="material-icons-round" v-text="revealed ? 'visibility_off' : 'visibility'" />
+            </button>
+            <div v-if="error" :class="password ? 'pr-10' : 'pr-3'"
+                class="pointer-events-none absolute inset-y-0 right-0 flex items-center">
                 <span class="material-icons-round text-red-500">error</span>
             </div>
         </div>
@@ -27,11 +33,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 
 import { shouldAutofocus } from '@/shortcuts';
 
 const input = useTemplateRef("input");
+const revealed = ref(false);
 
 const vFocus = {
     mounted: (el: HTMLElement, binding: { value: any }) => {

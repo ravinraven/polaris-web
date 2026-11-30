@@ -80,3 +80,27 @@ test.describe('with bad auth token', async () => {
         await page.waitForURL('**/auth');
     });
 });
+
+test("can reveal the password while typing", async ({ page }) => {
+    await page.goto("/");
+    const password = page.locator('#password');
+    await password.fill('typo-check');
+    await expect(password).toHaveAttribute('type', 'password');
+
+    const toggle = page.getByTestId('reveal-toggle');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await expect(password).toHaveAttribute('type', 'text');
+    await expect(password).toHaveValue('typo-check');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+    await toggle.click();
+    await expect(password).toHaveAttribute('type', 'password');
+});
+
+test("password is hidden by default after a reload", async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId('reveal-toggle').click();
+    await page.reload();
+    await expect(page.locator('#password')).toHaveAttribute('type', 'password');
+});
