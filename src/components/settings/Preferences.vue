@@ -1,6 +1,13 @@
 <template>
 	<div class="grow overflow-y-auto -mx-4 px-4">
 		<Section class="flex flex-col gap-8">
+			<div class="flex flex-col gap-2">
+				<Toggle v-model="preferences.gaplessPlayback" label="Gapless playback" data-pw="gapless-playback" />
+				<p class="text-sm text-ls-500 dark:text-ds-500 max-w-md">
+					Loads the next song ahead of time and starts it as the current one ends, to avoid a pause
+					between songs. Uses more data while listening.
+				</p>
+			</div>
 			<Select v-model="theme" label="Theme" :options="themeOptions" data-pw="theme" class="w-48" />
 			<Slider v-model="preferences.accentBaseHue" label="Accent Hue" size="lg" :min="0" :max="360"
 				data-pw="accent-hue" class="w-80">
@@ -45,6 +52,7 @@ import Button from "@/components/basic/Button.vue";
 import Select, { SelectOption } from "@/components/basic/Select.vue";
 import Section from "@/components/basic/Section.vue";
 import Slider from "@/components/basic/Slider.vue";
+import Toggle from "@/components/basic/Toggle.vue";
 import { usePreferencesStore } from "@/stores/preferences";
 import { computeAccentRamp, getThemeName, Theme } from "@/theming";
 

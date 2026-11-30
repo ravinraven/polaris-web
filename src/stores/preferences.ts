@@ -15,6 +15,9 @@ export const usePreferencesStore = defineStore("preferences", () => {
 	const theme = useUserStorage("theme", getDefaultTheme());
 	const polarity = computed(() => getThemePolarity(theme.value));
 
+	// Loads the next song ahead of time and starts it as the current one ends
+	const gaplessPlayback = useUserStorage("gaplessPlayback", false);
+
 	const artistDisplayMode: WritableComputedRef<ArtistDisplayMode> = useUserStorage("artistDisplayMode", "grid");
 	const artistListMode: WritableComputedRef<ArtistListMode> = useUserStorage("artistListMode", "fixed");
 	const playlistDisplayMode: WritableComputedRef<SongListDisplayMode> = useUserStorage("playlistDisplayMode", "tall");
@@ -40,6 +43,7 @@ export const usePreferencesStore = defineStore("preferences", () => {
 		accentChromaMultiplier,
 		polarity,
 		theme,
+		gaplessPlayback,
 
 		artistDisplayMode,
 		artistListMode,
