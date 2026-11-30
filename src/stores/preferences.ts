@@ -18,6 +18,10 @@ export const usePreferencesStore = defineStore("preferences", () => {
 	// Loads the next song ahead of time and starts it as the current one ends
 	const gaplessPlayback = useUserStorage("gaplessPlayback", false);
 
+	// The address a Chromecast uses to reach this server when casting from the browser, for when
+	// the page is open at an address the device cannot use (such as localhost). Empty: the page's own.
+	const castServerAddress = useUserStorage("castServerAddress", "");
+
 	const artistDisplayMode: WritableComputedRef<ArtistDisplayMode> = useUserStorage("artistDisplayMode", "grid");
 	const artistListMode: WritableComputedRef<ArtistListMode> = useUserStorage("artistListMode", "fixed");
 	const playlistDisplayMode: WritableComputedRef<SongListDisplayMode> = useUserStorage("playlistDisplayMode", "tall");
@@ -44,6 +48,7 @@ export const usePreferencesStore = defineStore("preferences", () => {
 		polarity,
 		theme,
 		gaplessPlayback,
+		castServerAddress,
 
 		artistDisplayMode,
 		artistListMode,

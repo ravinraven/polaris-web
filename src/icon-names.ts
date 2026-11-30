@@ -12,6 +12,8 @@ const names: Record<string, string> = {
 	delete: "Delete",
 	add: "Add",
 	logout: "Sign out",
+	cast: "Cast to a device",
+	cast_connected: "Casting",
 	clear: "Clear",
 	save: "Save",
 	shuffle: "Shuffle",

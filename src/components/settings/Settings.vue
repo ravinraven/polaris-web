@@ -16,7 +16,7 @@ import PageHeader from '@/components/basic/PageHeader.vue';
 import Tabs, { TabItem } from '@/components/basic/Tabs.vue';
 import { useUserStore } from '@/stores/user';
 
-type Category = "preferences" | "api-keys" | "collection" | "users" | "ddns";
+type Category = "preferences" | "api-keys" | "collection" | "users" | "ddns" | "chromecast";
 
 const router = useRouter();
 const user = useUserStore();
@@ -29,6 +29,7 @@ const tabs = computed(() => {
 		items.push({ label: "Collection", value: "collection", testID: "collection" });
 		items.push({ label: "Users", value: "users", testID: "users" });
 		items.push({ label: "Dynamic DNS", value: "ddns", testID: "ddns" });
+		items.push({ label: "Chromecast", value: "chromecast", testID: "chromecast" });
 	}
 	return items;
 });
@@ -44,6 +45,8 @@ const category: ComputedRef<Category> = computed({
 			return "users"
 		} else if (path.endsWith("/ddns")) {
 			return "ddns"
+		} else if (path.endsWith("/chromecast")) {
+			return "chromecast"
 		} else {
 			return "preferences";
 		}
@@ -64,6 +67,9 @@ const category: ComputedRef<Category> = computed({
 				break;
 			case "ddns":
 				router.push("/settings/ddns");
+				break;
+			case "chromecast":
+				router.push("/settings/chromecast");
 				break;
 		}
 	},

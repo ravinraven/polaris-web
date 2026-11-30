@@ -87,9 +87,11 @@ test("an administrator can turn the OpenSubsonic API on and off", async ({ page 
     await expect(toggle).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
 
-    const request = page.waitForRequest(request => request.method() == "PUT" && request.url().endsWith('/api/settings'));
+    // Reloading before the server has answered would reload the old setting
+    const saved = () => page.waitForResponse(response => response.request().method() == "PUT" && response.url().endsWith('/api/settings'));
+    const saving = saved();
     await toggle.click();
-    expect((await request).postDataJSON()).toEqual({ opensubsonic_enabled: true });
+    expect((await saving).request().postDataJSON()).toEqual({ opensubsonic_enabled: true });
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
 
     // It stays on after a reload, and the API answers
@@ -98,7 +100,9 @@ test("an administrator can turn the OpenSubsonic API on and off", async ({ page 
     const response = await page.request.get('/rest/getOpenSubsonicExtensions?f=json');
     expect(response.status()).toBe(200);
 
+    const savingOff = saved();
     await page.getByTestId('opensubsonic-toggle').getByRole('switch').click();
+    await savingOff;
     await expect(page.getByTestId('opensubsonic-toggle').getByRole('switch')).toHaveAttribute('aria-checked', 'false');
     await page.reload();
     await expect(page.getByTestId('opensubsonic-toggle').getByRole('switch')).toHaveAttribute('aria-checked', 'false');

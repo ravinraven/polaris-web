@@ -26,13 +26,15 @@ import PlayerAlbum from "@/components/playback/PlayerAlbum.vue";
 import PlayerControls from "@/components/playback/PlayerControls.vue";
 import PlayerSong from "@/components/playback/PlayerSong.vue";
 import notify from "@/notify";
-import { usePlaybackStore } from "@/stores/playback";
+import { useCastStore } from "@/stores/cast";
+import { PlaylistEntry, usePlaybackStore } from "@/stores/playback";
 import { usePreferencesStore } from "@/stores/preferences";
 import { useTimeoutPoll } from "@vueuse/core";
 import { formatSong } from "@/format";
 import { useShortcuts } from "@/shortcuts";
 
 const playback = usePlaybackStore();
+const cast = useCastStore();
 const preferences = usePreferencesStore();
 
 const isMiniPlayer = useMediaQuery("(width < 64rem)");
@@ -74,12 +76,21 @@ const audioURL = computed(() => playback.currentTrack ? makeAudioURL(playback.cu
 const gapless = computed(() => preferences.gaplessPlayback);
 const artworkURL = computed(() => playback.currentSong?.artwork ? makeThumbnailURL(playback.currentSong.artwork, "small") : null);
 
+// While casting, the volume is the device's
 const volume = computed({
-	get: () => playback.volume,
-	set: (value) => playback.setVolume(value),
+	get: () => cast.active ? cast.volume : playback.volume,
+	set: (value) => cast.active ? cast.setVolume(value) : playback.setVolume(value),
 });
 
 useTimeoutPoll(() => {
+	if (cast.active) {
+		secondsPlayed.value = cast.position();
+		duration.value = cast.duration || 1;
+		paused.value = cast.paused;
+		buffering.value = cast.buffering;
+		error.value = cast.error;
+		return;
+	}
 	if (htmlAudio.value) {
 		secondsPlayed.value = htmlAudio.value.currentTime;
 		duration.value = htmlAudio.value.duration || 1;
@@ -99,6 +110,25 @@ const trackProgress = computed(() => {
 });
 
 watch(() => playback.currentTrack, (track) => onTrackChanged(track, false));
+
+// Casting takes over from this page's own audio, and gives it back where the device left off
+watch(() => cast.active, (active) => {
+	if (active) {
+		htmlAudio.value?.pause();
+		setSource(inactiveSlot(), null);
+		preloadedFor = null;
+		paused.value = true;
+	} else {
+		const where = cast.lastPosition;
+		onTrackChanged(playback.currentTrack, true);
+		if (where) {
+			resumeAt(where);
+		}
+		paused.value = true;
+		buffering.value = false;
+		error.value = null;
+	}
+});
 
 watch([volume, audioA, audioB], () => {
 	for (const element of [audioA.value, audioB.value]) {
@@ -135,7 +165,7 @@ function inactiveSlot(): Slot {
 
 function preloadNext() {
 	const slot = inactiveSlot();
-	const next = gapless.value && playback.currentTrack ? playback.peekNext() : null;
+	const next = gapless.value && !cast.active && playback.currentTrack ? playback.peekNext() : null;
 	setSource(slot, next ? makeAudioURL(next.path) : null);
 	preloadedFor = playback.currentTrack?.key ?? null;
 }
@@ -219,8 +249,15 @@ function handOverWhenDue() {
 	});
 }
 
-async function onTrackChanged(track: { key: number, path: string } | null, initial: boolean) {
+async function onTrackChanged(track: PlaylistEntry | null, initial: boolean) {
 	preloadedFor = null;
+	if (cast.active) {
+		// The device plays it, not this page
+		if (!initial) {
+			cast.trackChanged(track);
+		}
+		return;
+	}
 	if (!track) {
 		setSource(0, null);
 		setSource(1, null);
@@ -245,6 +282,7 @@ async function onTrackChanged(track: { key: number, path: string } | null, initi
 onMounted(() => {
 	// The song that was playing when the page was last closed, ready but not started
 	onTrackChanged(playback.currentTrack, true);
+	cast.restore();
 
 	if (playback.elapsedSeconds && playback.elapsedSeconds > 0) {
 		seekTo(playback.elapsedSeconds);
@@ -276,6 +314,10 @@ function playFromStart() {
 }
 
 function play() {
+	if (cast.active) {
+		cast.play();
+		return;
+	}
 	if (!htmlAudio.value) {
 		return;
 	}
@@ -284,6 +326,10 @@ function play() {
 }
 
 function pause() {
+	if (cast.active) {
+		cast.pause();
+		return;
+	}
 	if (!htmlAudio.value) {
 		return;
 	}
@@ -293,6 +339,10 @@ function pause() {
 }
 
 async function skipPrevious() {
+	if (cast.active) {
+		await cast.previous();
+		return;
+	}
 	const oldTrack = playback.currentTrack;
 	const newTrack = await playback.previous();
 	if (newTrack?.key == oldTrack?.key) {
@@ -301,6 +351,10 @@ async function skipPrevious() {
 }
 
 async function skipNext() {
+	if (cast.active) {
+		await cast.next();
+		return;
+	}
 	const oldTrack = playback.currentTrack;
 	const newTrack = await playback.next();
 	if (newTrack?.key == oldTrack?.key) {
@@ -320,6 +374,12 @@ watch(volume, (v) => {
 }, { immediate: true });
 
 function seekBy(seconds: number) {
+	if (cast.active) {
+		const length = cast.duration;
+		const target = cast.position() + seconds;
+		seekTo(Math.max(0, length ? Math.min(target, length) : target));
+		return;
+	}
 	if (!htmlAudio.value) {
 		return;
 	}
@@ -337,7 +397,8 @@ function toggleMute() {
 }
 
 function togglePlayback() {
-	if (paused.value) {
+	// While casting, what the device is doing (the page's own state is a frame behind)
+	if (cast.active ? cast.paused : paused.value) {
 		play();
 	} else {
 		pause();
@@ -359,7 +420,29 @@ useShortcuts(() => [
 	{ keys: ["m"], display: ["M"], group: "Playback", description: "Mute or unmute", action: toggleMute },
 ]);
 
+/** Moves this page's player to where the device was, once it knows how long the song is */
+function resumeAt(seconds: number) {
+	const element = htmlAudio.value;
+	if (!element) {
+		return;
+	}
+	const apply = () => {
+		// Seeking to the very end would end the song, and move on to the next
+		const length = element.duration;
+		element.currentTime = isFinite(length) ? Math.min(seconds, Math.max(0, length - 0.25)) : seconds;
+	};
+	if (element.readyState >= 1) {
+		apply();
+	} else {
+		element.addEventListener("loadedmetadata", apply, { once: true });
+	}
+}
+
 function seekTo(seconds: number) {
+	if (cast.active) {
+		cast.seek(seconds);
+		return;
+	}
 	if (!htmlAudio.value) {
 		return;
 	}
