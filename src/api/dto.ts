@@ -53,12 +53,60 @@ export type Settings = {
 	album_art_pattern: string;
 	ddns_update_url: string;
 	opensubsonic_enabled: boolean;
+	chromecast_enabled: boolean;
 };
 
 export type NewSettings = {
 	album_art_pattern?: string;
 	ddns_update_url?: string;
 	opensubsonic_enabled?: boolean;
+	chromecast_enabled?: boolean;
+};
+
+// Chromecast, played from the server
+
+export type CastDevice = {
+	id: string;
+	name: string;
+	model?: string;
+	address: string;
+	configured: boolean;
+};
+
+export type CastState = "Connecting" | "Loading" | "Buffering" | "Playing" | "Paused" | "Idle";
+
+export type CastSession = {
+	device: CastDevice;
+	owner: string;
+	state: CastState;
+	ended: boolean;
+	error?: string;
+	queue: string[];
+	index: number;
+	position: number;
+	duration?: number;
+	volume: number;
+	muted: boolean;
+};
+
+export type StartCastInput = {
+	device_id: string;
+	paths: string[];
+	index?: number;
+	position?: number;
+};
+
+export type StartCastOutput = {
+	session: CastSession;
+	skipped: { path: string, reason: string }[];
+};
+
+export type CastControlInput = {
+	action: "play" | "pause" | "next" | "previous" | "jump" | "seek" | "volume" | "mute";
+	index?: number;
+	seconds?: number;
+	level?: number;
+	muted?: boolean;
 };
 
 export type IndexStatus = {
