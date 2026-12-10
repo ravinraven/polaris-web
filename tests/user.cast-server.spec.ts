@@ -1,5 +1,4 @@
 import { test, expect, Page } from '@playwright/test';
-import { useLongAudio } from './long-audio';
 
 // Playing on Chromecast from the server. The test server has no device to talk to, so the
 // server's cast endpoints are replaced by a stand-in that remembers what it is asked.
@@ -68,10 +67,6 @@ async function mockCast(page: Page, options: { enabled?: boolean, session?: Json
 
     return mock;
 }
-
-test.beforeEach(async ({ page }) => {
-    await useLongAudio(page);
-});
 
 async function playAlbum(page: Page) {
     await page.goto("/");
