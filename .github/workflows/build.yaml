@@ -9,7 +9,7 @@ jobs:
 
         steps:
             - name: Clone Polaris Web
-              uses: actions/checkout@master
+              uses: actions/checkout@v7
             - name: Clone Polaris
               run: git clone https://github.com/ravinraven/polaris
             - uses: actions-rust-lang/setup-rust-toolchain@v1
@@ -23,7 +23,7 @@ jobs:
               run: ./target/release/polaris -f -w ../dist -c ../automated.config.toml &
 
             - name: Install Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v7
               with:
                   node-version: "24"
                   cache: npm
@@ -33,14 +33,14 @@ jobs:
               run: npx playwright install --with-deps
             - name: Run tests
               run: npm test
-            - uses: actions/upload-artifact@v4
+            - uses: actions/upload-artifact@v7
               with:
                 name: playwright-report
                 path: playwright-report/
                 retention-days: 30
 
             - name: Upload Build
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: web
                   path: dist
@@ -55,7 +55,7 @@ jobs:
 
         steps:
             - name: Retrieve Build
-              uses: actions/download-artifact@v4.1.7
+              uses: actions/download-artifact@v8
               with:
                   name: web
                   path: web
@@ -66,7 +66,7 @@ jobs:
               with:
                   token: ${{secrets.GITHUB_TOKEN}}
             - name: Create Release
-              uses: softprops/action-gh-release@v2
+              uses: softprops/action-gh-release@v3
               with:
                   tag_name: build-${{ env.BUILD_NUMBER }}
                   name: Polaris Web Build ${{ env.BUILD_NUMBER }}
