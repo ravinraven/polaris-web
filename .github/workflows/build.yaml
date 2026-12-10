@@ -28,7 +28,7 @@ jobs:
                   node-version: "24"
                   cache: npm
             - name: Install Polaris Web dependencies
-              run: npm ci
+              run: npm ci --registry=https://registry.npmjs.org/
             - name: Install browsers
               run: npx playwright install --with-deps
             - name: Run tests
