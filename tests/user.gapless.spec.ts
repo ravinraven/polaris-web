@@ -1,9 +1,4 @@
 import { test, expect, Page } from '@playwright/test';
-import { useLongAudio } from './long-audio';
-
-test.beforeEach(async ({ page }) => {
-    await useLongAudio(page);
-});
 
 // How many of the two players have been given a song to load
 const loaded = (page: Page) => page.evaluate(() => document.querySelectorAll('audio[src]').length);

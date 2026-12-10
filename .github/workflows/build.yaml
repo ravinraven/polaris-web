@@ -31,6 +31,15 @@ jobs:
               run: npm ci --registry=https://registry.npmjs.org/
             - name: Install browsers
               run: npx playwright install --with-deps
+            # The runner has no sound card, so Firefox fails every song with
+            # NS_ERROR_DOM_MEDIA_MEDIASINK_ERR (the queue then skips to its end).
+            # A virtual device gives the audio somewhere to go.
+            - name: Set up a virtual audio device
+              run: |
+                sudo apt-get install -y pulseaudio
+                pulseaudio --start --exit-idle-time=-1
+                pactl load-module module-null-sink sink_name=virtual
+                pactl set-default-sink virtual
             - name: Run tests
               run: npm test
             - name: Upload test report

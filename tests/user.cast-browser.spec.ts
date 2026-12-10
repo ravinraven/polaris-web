@@ -1,5 +1,4 @@
 import { test, expect, Page } from '@playwright/test';
-import { useLongAudio } from './long-audio';
 
 // Casting from the browser, with Google's sender script. The script is replaced by a stand-in with
 // the same shape, so this checks how the page uses it, not Google's script itself.
@@ -146,7 +145,6 @@ const allLocalAudioPaused = (page: Page) => page.evaluate(() => [...document.que
 test.beforeEach(async ({ page }) => {
     // The server has no cast support to offer in these tests
     await page.route('**/api/cast/**', (route) => route.fulfill({ status: 404, body: '' }));
-    await useLongAudio(page);
 });
 
 test("does not load Google's script until asked to cast from the browser", async ({ page }) => {
