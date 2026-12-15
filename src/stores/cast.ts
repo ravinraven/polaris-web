@@ -17,7 +17,7 @@ import { usePreferencesStore } from "@/stores/preferences";
 import { useSongsStore } from "@/stores/songs";
 import { useUserStore } from "@/stores/user";
 
-// Playing on a Chromecast device, in one of two ways:
+// Playing on a Google Cast device, in one of two ways:
 //
 // - "server": the Polaris server tells the device what to play, and keeps it going when this page
 //   is closed. This page follows what the server reports, and sends it commands.
@@ -431,7 +431,7 @@ export const useCastStore = defineStore("cast", () => {
 		}
 		const contentType = castContentType(entry.path);
 		if (!contentType) {
-			failPlayback("This kind of file cannot be played on a Chromecast. Skipping it.");
+			failPlayback("This kind of file cannot be played on a Cast device. Skipping it.");
 			await skipFromBrowser(entry);
 			return;
 		}

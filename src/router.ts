@@ -21,7 +21,7 @@ import SongDetails from "@/components/library/SongDetails.vue";
 import InitialSetup from "@/components/initial-setup/InitialSetup.vue";
 import Settings from "@/components/settings/Settings.vue";
 import SettingsApiKeys from "@/components/settings/ApiKeys.vue";
-import SettingsChromecast from "@/components/settings/Chromecast.vue";
+import SettingsCast from "@/components/settings/Cast.vue";
 import SettingsCollection from "@/components/settings/Collection.vue";
 import SettingsDDNS from "@/components/settings/DDNS.vue";
 import SettingsPreferences from "@/components/settings/Preferences.vue";
@@ -96,7 +96,9 @@ const routes = [
 				meta: { wide: true },
 				children: [
 					{ path: "api-keys", component: SettingsApiKeys },
-					{ path: "chromecast", component: SettingsChromecast },
+					{ path: "cast", component: SettingsCast },
+					// Former name of the page, for bookmarks.
+					{ path: "chromecast", redirect: "/settings/cast" },
 					{ path: "collection", component: SettingsCollection },
 					{ path: "ddns", component: SettingsDDNS },
 					{ path: "tag-repair", component: SettingsTagRepair },

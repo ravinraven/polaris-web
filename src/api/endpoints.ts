@@ -290,7 +290,7 @@ export async function deleteApiKey(id: string): Promise<void> {
 	await request("/api_keys/" + encodeURIComponent(id), { method: "DELETE" });
 }
 
-// Chromecast (played from the server)
+// Cast (played from the server)
 
 export async function getCastDevices(): Promise<CastDevice[]> {
 	return (await request("/cast/devices")).json();

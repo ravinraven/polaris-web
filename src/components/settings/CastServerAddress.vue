@@ -4,9 +4,9 @@
 			label="Server address for casting from the browser" placeholder="http://192.168.1.10:5050"
 			class="max-w-md" clearable />
 		<p class="text-sm text-ls-500 dark:text-ds-500 max-w-md">
-			A Chromecast fetches songs from this server itself. When casting from the browser, it uses the
+			A Cast device fetches songs from this server itself. When casting from the browser, it uses the
 			address of this page, unless you set another here. It is needed when this page is open as
-			localhost, which a Chromecast cannot reach. Leave it empty otherwise.
+			localhost, which a Cast device cannot reach. Leave it empty otherwise.
 		</p>
 	</div>
 </template>

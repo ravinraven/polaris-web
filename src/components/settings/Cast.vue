@@ -1,22 +1,23 @@
 <template>
-	<div class="grow overflow-y-auto -mx-4 px-4" data-pw="chromecast-page">
+	<div class="grow overflow-y-auto -mx-4 px-4" data-pw="cast-settings-page">
 		<Section class="flex flex-col gap-4">
-			<SectionTitle label="Chromecast" />
+			<SectionTitle label="Cast" />
 			<div class="max-w-3xl text-sm text-ls-600 dark:text-ds-300 flex flex-col gap-2">
 				<p>
-					Lets users play music on Chromecast devices from the server. The server finds the devices on its
+					Lets users play music on Google Cast devices (Chromecast, Google TV, Nest speakers and
+					others) from the server. The server finds the devices on its
 					network and tells them what to play, so playback goes on when the page that started it is closed.
 					It is off until you turn it on.
 				</p>
 				<p>
 					The server and the devices must be on the same network, and the devices must be able to reach the
-					server. See the server's Chromecast documentation for containers, firewalls and devices that are
+					server. See the server's Cast documentation for containers, firewalls and devices that are
 					not found automatically.
 				</p>
 			</div>
-			<Toggle v-model="toggle" label="Allow playing on Chromecast from the server" data-pw="chromecast-toggle"
+			<Toggle v-model="toggle" label="Allow playing on Cast devices from the server" data-pw="cast-settings-toggle"
 				:disabled="enabled === undefined || saving" />
-			<div v-if="failed" class="text-sm text-red-600 dark:text-red-300" data-pw="chromecast-error">
+			<div v-if="failed" class="text-sm text-red-600 dark:text-red-300" data-pw="cast-settings-error">
 				Could not save the setting. Try again.
 			</div>
 		</Section>

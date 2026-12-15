@@ -31,7 +31,7 @@ import { useRouter } from 'vue-router';
 import PageHeader from '@/components/basic/PageHeader.vue';
 import { useUserStore } from '@/stores/user';
 
-type Category = "preferences" | "api-keys" | "collection" | "users" | "ddns" | "chromecast" | "tag-repair";
+type Category = "preferences" | "api-keys" | "collection" | "users" | "ddns" | "cast" | "tag-repair";
 
 type Item = { value: Category, label: string, icon: string };
 type Group = { label: string, items: Item[] };
@@ -54,7 +54,7 @@ const groups = computed(() => {
 				{ value: "collection", label: "Collection", icon: "library_music" },
 				{ value: "users", label: "Users", icon: "group" },
 				{ value: "ddns", label: "Dynamic DNS", icon: "public" },
-				{ value: "chromecast", label: "Chromecast", icon: "cast" },
+				{ value: "cast", label: "Cast", icon: "cast" },
 				{ value: "tag-repair", label: "Tag Repair", icon: "build" },
 			],
 		});

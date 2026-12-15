@@ -63,7 +63,7 @@ export type NewSettings = {
 	chromecast_enabled?: boolean;
 };
 
-// Chromecast, played from the server
+// Cast, played from the server
 
 export type CastDevice = {
 	id: string;

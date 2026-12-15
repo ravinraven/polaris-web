@@ -1,6 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 
-// Playing on Chromecast from the server. The test server has no device to talk to, so the
+// Playing on Cast devices from the server. The test server has no device to talk to, so the
 // server's cast endpoints are replaced by a stand-in that remembers what it is asked.
 
 type Json = Record<string, any>;
@@ -30,7 +30,7 @@ async function mockCast(page: Page, options: { enabled?: boolean, session?: Json
         mock.requests.push({ method: request.method(), path, body });
 
         if (!mock.enabled) {
-            return route.fulfill({ status: 404, body: 'Chromecast support is turned off' });
+            return route.fulfill({ status: 404, body: 'Casting is turned off' });
         }
         if (path == '/devices') {
             return route.fulfill({ json: [DEVICE] });
@@ -40,7 +40,7 @@ async function mockCast(page: Page, options: { enabled?: boolean, session?: Json
         }
         if (path == '/sessions' && request.method() == 'POST') {
             if (mock.startFailure) {
-                return route.fulfill({ status: mock.startFailure, body: 'Chromecast device is in use' });
+                return route.fulfill({ status: mock.startFailure, body: 'Cast device is in use' });
             }
             mock.session = {
                 device: DEVICE, owner: 'testUser', state: 'Playing', ended: false,

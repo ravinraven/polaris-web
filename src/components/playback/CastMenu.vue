@@ -38,7 +38,7 @@
 
                     <div v-if="cast.serverAvailability == 'off'" class="text-ls-600 dark:text-ds-300"
                         data-pw="cast-server-off">
-                        Not turned on. An administrator can turn it on in Settings, Chromecast.
+                        Not turned on. An administrator can turn it on in Settings, Cast.
                     </div>
                     <div v-else-if="cast.serverAvailability == 'failed'" class="text-red-600 dark:text-red-300"
                         data-pw="cast-server-failed">
