@@ -44,6 +44,16 @@
             <Slider class="w-20" v-model="volume" />
         </div>
 
+        <span @click="toggleQueue" role="button" tabindex="0" data-pw="toggle-queue"
+            :aria-pressed="isQueueOpen" v-tooltip="isQueueOpen ? 'Hide the queue (Q)' : 'Show the queue (Q)'"
+            @keydown.enter.prevent="toggleQueue" @keydown.space.prevent="toggleQueue"
+            class="hidden lg:inline cursor-pointer material-icons-round rounded-md p-1 -m-1"
+            :class="isQueueOpen
+                ? 'text-accent-600 dark:text-accent-400 bg-accent-50 dark:bg-white/10'
+                : 'text-ls-900 dark:text-ds-200 hover:bg-ls-50 dark:hover:bg-white/5'">
+            queue_music
+        </span>
+
         <CastMenu />
     </div>
 </template>
@@ -55,9 +65,11 @@ import { refDebounced } from "@vueuse/core";
 import Slider from "@/components/basic/Slider.vue";
 import CastMenu from "@/components/playback/CastMenu.vue";
 import Spinner from "@/components/basic/Spinner.vue";
+import { useLayout } from "@/layout";
 import { usePlaybackStore } from "@/stores/playback";
 
 const playback = usePlaybackStore();
+const { isQueueOpen, toggleQueue } = useLayout();
 
 const props = defineProps<{
     buffering: boolean,

@@ -25,6 +25,7 @@ import SettingsChromecast from "@/components/settings/Chromecast.vue";
 import SettingsCollection from "@/components/settings/Collection.vue";
 import SettingsDDNS from "@/components/settings/DDNS.vue";
 import SettingsPreferences from "@/components/settings/Preferences.vue";
+import SettingsTagRepair from "@/components/settings/TagRepair.vue";
 import SettingsUsers from "@/components/settings/Users.vue";
 import { useInitialSetupStore } from "@/stores/initial-setup";
 import { useSongsStore } from "@/stores/songs";
@@ -92,16 +93,18 @@ const routes = [
 			{
 				path: "/settings",
 				component: Settings,
+				meta: { wide: true },
 				children: [
 					{ path: "api-keys", component: SettingsApiKeys },
 					{ path: "chromecast", component: SettingsChromecast },
 					{ path: "collection", component: SettingsCollection },
 					{ path: "ddns", component: SettingsDDNS },
+					{ path: "tag-repair", component: SettingsTagRepair },
 					{ path: "users", component: SettingsUsers },
 					{ path: ":pathMatch(.*)*", component: SettingsPreferences },
 				],
 			},
-			{ path: "/songs/:pathMatch(.*)*", component: SongDetails, props: extractVirtualPath },
+			{ path: "/songs/:pathMatch(.*)*", component: SongDetails, props: extractVirtualPath, meta: { wide: true } },
 			{ path: ":pathMatch(.*)", component: NotFound },
 		],
 	},

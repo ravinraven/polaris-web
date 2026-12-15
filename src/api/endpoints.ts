@@ -1,4 +1,9 @@
 import {
+	RetagFile,
+	TagScanMode,
+	RenameFileOutput,
+	RetagResult,
+	TagIssue,
 	Album,
 	AlbumHeader,
 	AlbumKey,
@@ -215,6 +220,29 @@ export async function triggerIndex(): Promise<void> {
 
 export async function getIndexStatus(): Promise<IndexStatus> {
 	return (await request("/index_status")).json();
+}
+
+export async function renameFile(path: string, newName: string): Promise<RenameFileOutput> {
+	return (await request("/rename", {
+		method: "PUT",
+		body: JSON.stringify({ path, new_name: newName }),
+		headers: { "Content-Type": "application/json" },
+	})).json();
+}
+
+export async function getTagIssues(mode: TagScanMode): Promise<TagIssue[]> {
+	const query = mode == "auto" ? "?auto=true"
+		: mode == "none" ? ""
+		: "?encoding=" + encodeURIComponent(mode);
+	return (await request("/tag_issues" + query)).json();
+}
+
+export async function retag(files: RetagFile[], dryRun: boolean): Promise<RetagResult[]> {
+	return (await request("/retag", {
+		method: "POST",
+		body: JSON.stringify({ files, dry_run: dryRun }),
+		headers: { "Content-Type": "application/json" },
+	})).json();
 }
 
 // Users

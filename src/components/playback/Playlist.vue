@@ -1,6 +1,6 @@
 <template>
 
-	<div class="flex flex-col py-8 pl-8 xl:pl-16 pr-8 bg-ls-0 dark:bg-ds-900">
+	<div class="flex flex-col py-8 px-8 bg-ls-0 dark:bg-ds-900">
 
 		<div class="relative flex gap-2">
 			<ScreenFade>
@@ -32,8 +32,9 @@
 
 		<PageHeader :title="playlistName || 'New Playlist'" :actions="pageActions" />
 
-		<div class="mb-8 flex items-center justify-between">
-			<div class="flex gap-4">
+		<!-- Wraps when the queue is resized narrow -->
+		<div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+			<div class="flex flex-wrap gap-4">
 				<Select class="w-40 xl:w-48" v-model="playbackOrder" :options="playbackOrderOptions" />
 				<Button label="Shuffle" severity="secondary" size="base" icon="shuffle" @click="playback.shuffle" />
 			</div>

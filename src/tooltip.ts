@@ -116,6 +116,10 @@ function applyText(el: HTMLElement, entry: Entry, text: string) {
 	if (text && (entry.addedLabel || !el.hasAttribute("aria-label")) && !el.textContent?.trim().replace(/\s+/g, "").match(/[A-Za-z]{3,}/)) {
 		el.setAttribute("aria-label", text);
 		entry.addedLabel = true;
+	} else if (!text && entry.addedLabel) {
+		// The tooltip went away: so does the name it gave the element.
+		el.removeAttribute("aria-label");
+		entry.addedLabel = false;
 	}
 }
 

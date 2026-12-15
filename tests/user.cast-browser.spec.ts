@@ -241,6 +241,8 @@ test("changes song on the device with next, previous and a double click", async 
     await page.keyboard.press('p');
     await expect.poll(async () => (await loaded(page)).map(s => s.title)).toEqual(['Above The Water', 'Candlelight', 'Above The Water']);
 
+    // Settings is a wide page, without the queue: go back to one that shows it.
+    await page.getByTestId('sidebar').getByTestId('albums').click();
     await page.getByTestId('playlist-song').getByText('Hunted').last().click({ clickCount: 2 });
     await expect.poll(async () => (await loaded(page)).length).toBe(4);
     expect((await loaded(page))[3].title).toBe('Hunted');

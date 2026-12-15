@@ -60,7 +60,7 @@ import { useAsyncState } from "@vueuse/core";
 import { useRouter } from "vue-router";
 
 import { BrowserEntry } from "@/api/dto";
-import { browse, flatten, search } from "@/api/endpoints";
+import { browse, flatten, renameFile, search } from "@/api/endpoints";
 import BlankStateFiller from "@/components/basic/BlankStateFiller.vue";
 import ContextMenu, { ContextMenuItem } from "@/components/basic/ContextMenu.vue";
 import Error from "@/components/basic/Error.vue";
@@ -76,10 +76,12 @@ import { useHistory } from "@/history";
 import { makeSongURL } from "@/router";
 import { usePlaybackStore } from "@/stores/playback";
 import { useSongsStore } from "@/stores/songs";
+import { useUserStore } from "@/stores/user";
 
 const playback = usePlaybackStore();
 const router = useRouter();
 const songs = useSongsStore();
+const user = useUserStore();
 const { activeDnD, startDrag, updateDrag, endDrag, dragPreview } = useDragAndDrop();
 
 const treeModel: Ref<Node[]> = shallowRef([]);
@@ -290,10 +292,41 @@ const contextMenuItems = computed(() => {
 	if (selection.length == 1 && selection[0].leaf) {
 		const songURL = makeSongURL(selection[0].key);
 		items.push({ label: "File Properties", action: () => { router.push(songURL); } });
+		if (user.isAdmin) {
+			const node = selection[0];
+			items.push({ label: "Rename", action: () => { rename(node); } });
+		}
 	}
 
 	return items;
 });
+
+async function rename(node: Node) {
+	const newName = window.prompt("Rename file (also renames it on disk):", node.label)?.trim();
+	if (!newName || newName == node.label) {
+		return;
+	}
+
+	let newPath: string;
+	try {
+		newPath = (await renameFile(node.key, newName)).path;
+	} catch (e) {
+		let reason = "Something went wrong.";
+		if (e instanceof Response) {
+			const detail = await e.text().catch(() => "");
+			reason = e.status == 409 ? "A file with that name already exists."
+				: e.status == 400 ? "That is not a valid file name."
+				: e.status == 403 ? "Only administrators can rename files."
+				: detail || reason;
+		}
+		window.alert(`Could not rename "${node.label}": ${reason}`);
+		return;
+	}
+
+	const renamed = (n: Node) => n.key == node.key ? { ...n, key: newPath, label: getPathTail(newPath) } : n;
+	treeModel.value = treeModel.value.map(renamed);
+	filterTreeModel.value = filterTreeModel.value.map(renamed);
+}
 
 function onRightClick(event: MouseEvent, node: Node) {
 	contextMenu.value?.show(event);

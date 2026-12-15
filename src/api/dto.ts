@@ -116,6 +116,58 @@ export type IndexStatus = {
 	num_songs_indexed: number,
 };
 
+export type TagField = "title" | "artist" | "album_artist" | "album";
+
+export type LegacyEncoding = "thai" | "cyrillic" | "greek" | "hebrew" | "arabic"
+	| "japanese" | "chinese_simplified" | "chinese_traditional" | "korean";
+
+export type TagFix = {
+	field: TagField;
+	current: string;
+	proposed: string;
+	decoded_as: string;
+};
+
+export type TagIssueCandidate = {
+	/** Absent when this reading only repairs UTF-8 text */
+	encoding?: LegacyEncoding;
+	confidence: "high" | "medium";
+	fixes: TagFix[];
+};
+
+export type TagIssue = {
+	path: string;
+	candidates: TagIssueCandidate[];
+	/** Index in `candidates`, absent when an admin has to choose */
+	suggested?: number;
+};
+
+export type TagScanMode = "auto" | "none" | LegacyEncoding;
+
+export type RetagFile = {
+	path: string;
+	encoding?: LegacyEncoding;
+};
+
+export type RetagStatus = "would_fix" | "fixed" | "nothing_to_fix" | "unsupported" | "failed";
+
+export type RetagResult = {
+	path: string;
+	status: RetagStatus;
+	error?: string;
+	fixes: TagFix[];
+	backup_path?: string;
+};
+
+export type RenameFileInput = {
+	path: string;
+	new_name: string;
+};
+
+export type RenameFileOutput = {
+	path: string;
+};
+
 export type BrowserEntry = {
 	is_directory: boolean;
 	path: string;
